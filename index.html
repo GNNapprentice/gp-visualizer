@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GP Visualizer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#08131e;color:#edf5fa;--m:#8cebd1;--a:#ffbd77;--l:#263a4a;--d:#a1b6c8;--v:#bcadff;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;color-scheme:dark}
+header,.row,nav,button,label,.group{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{padding:16px 2.3vw;background:#0e1925;border-bottom:1px solid var(--l);justify-content:space-between}
+.brand{font:23px Georgia;letter-spacing:-.7px}.brand small{border-left:1px solid #3b5366;padding-left:14px;margin-left:4px}
+small,.cap{color:var(--d);font:600 10px/1.4 system-ui;letter-spacing:1.4px;text-transform:uppercase}
+button,select,input[type=number]{border:1px solid #314557;border-radius:8px;background:#142433;padding:9px 13px;color:inherit;font:500 13px system-ui;cursor:pointer}button{justify-content:center;gap:7px}button:hover{border-color:var(--m)}button:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--a)}
+nav,.group{padding:4px;gap:3px;background:#08121d;border:1px solid var(--l);border-radius:10px}nav button,.group button{background:transparent;color:var(--d);border:0;padding:8px 14px}button[aria-pressed=true]{background:#213748;color:var(--m)}.group button{flex:1;padding:7px}.cta{background:var(--m);color:#07251d;font-weight:650;border:none;padding:11px 17px}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(315px,25vw,405px);max-width:1900px;margin:auto}article{padding:25px 2.4vw;min-width:0}aside{background:#0d1926;border-left:1px solid var(--l);padding:24px;min-height:calc(100dvh - 76px)}
+h1,h2,p{margin:0}h1{font:normal clamp(26px,2.45vw,42px)/1.17 Georgia;letter-spacing:-.8px;margin:7px 0}h2{font:550 15px system-ui}p{color:var(--d);line-height:1.55;font-size:13px}.mint,output{color:var(--m)}.gold{color:var(--a)}.purple{color:var(--v)}
+.panel{background:linear-gradient(120deg,#102131,#0d1b29);border:1px solid var(--l);padding:18px 20px;border-radius:15px;min-width:0;margin-top:17px}
+.sp{flex:1}.legend{color:var(--d);font-size:12px}.legend i{display:inline-block;width:9px;height:9px;background:currentColor;border-radius:50%;margin-right:4px}
+svg{display:block;width:100%;overflow:visible}svg text{fill:#a7bdcf;font:12px system-ui}#chart{touch-action:none;margin:11px 0 4px;cursor:crosshair}
+.pair{display:grid;grid-template-columns:minmax(225px, .8fr) minmax(0,1.55fr);gap:17px}.heat{display:flex;align-items:center;justify-content:space-evenly;gap:16px;margin:14px auto 0}canvas{display:block;width:min(68%,170px);height:auto;image-rendering:pixelated;cursor:crosshair;touch-action:none;border-radius:4px;outline:1px solid #30495a}
+#scale{display:flex;align-items:center;gap:7px;font:11px Menlo,monospace;color:var(--d)}#ramp{height:104px;width:8px;border-radius:8px;background:linear-gradient(var(--m),#102336,#ad8dff)}
+.block{display:grid;gap:13px;border-bottom:1px solid var(--l);padding:18px 0}.block:first-child{padding-top:0}.block:last-child{border:0}.stack{display:grid;grid-template-columns:1fr 1fr;gap:7px}.stack button{justify-content:flex-start;padding:9px;font-size:12px;flex-wrap:nowrap}.stack button[aria-pressed=true]{border-color:#64cdb4;background:#133633}.stack svg{width:27px;flex-shrink:0}
+label{font-size:13px;justify-content:space-between}input{accent-color:var(--m)}input[type=range]{width:100%;height:13px;margin:0;cursor:pointer}input[type=number]{width:85px;padding:6px;background:#081522;cursor:text}
+output,.num{font:13px Menlo,monospace}.formula{font:18px/1.55 Georgia;color:var(--a);overflow-wrap:anywhere}.quiet{font-size:12px;color:var(--d)}
+.stats{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:14px;border-top:1px solid var(--l)}.stats b{display:block;font:19px/1.5 Menlo,monospace}.stats small{font-size:9px}
+details{margin-top:17px;color:var(--d);font-size:13px}summary{cursor:pointer;color:#d8e6ee}details p{margin:10px 0}kbd{font:11px Menlo,monospace;background:#203244;border-radius:4px;padding:3px 5px}#rows{max-height:185px;overflow:auto}#rows .row{margin:6px 0}#rows button{padding:5px 8px}#rows input{flex:1}
+#board[data-view="3"] .pair{grid-template-columns:1fr 1fr}#board[data-view="3"] canvas{width:min(77%,390px)}#board[data-view="3"] #chart{max-height:230px}
+[hidden]{display:none!important}.trace{animation:trace 1s ease-out}@keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@media(prefers-reduced-motion:reduce){.trace{animation:none}}
+@media(max-width:1100px){.brand small{display:none}aside{padding:17px}nav button{padding:8px}.panel{padding:14px}.pair{gap:10px;grid-template-columns:1fr 1.35fr}}
+@media(max-width:900px){main{display:block}aside{min-height:0;border-top:1px solid var(--l)}header{gap:12px}nav{order:3;width:100%}nav button{flex:1}article{padding:16px}.stack{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:570px){.pair,#board[data-view="3"] .pair{grid-template-columns:1fr}.stack{grid-template-columns:1fr 1fr}.brand{font-size:19px}.panel{padding:12px}.stats b{font-size:15px}nav button{padding:7px 3px;font-size:12px}.stats small{letter-spacing:.7px}.brand svg{display:none}header{padding:11px}.stats{gap:7px}}
+table{font:12px Menlo,monospace;border-collapse:collapse;width:100%;text-align:right;margin-top:12px}td,th{border-bottom:1px solid var(--l);padding:8px 5px}th{font:12px system-ui;color:var(--d);position:sticky;top:0;background:#102131;z-index:1}.bar{display:inline-block;width:45%;position:relative;height:12px;margin-right:12px;background:linear-gradient(90deg,transparent 49.5%,#526578 49.5% 50.5%,transparent 50.5%)}.bar i{position:absolute;top:3px;height:6px;border-radius:3px}
+@media(min-width:901px) and (max-height:900px){header{padding-block:10px}article{padding-top:16px}.panel{padding:13px 16px;margin-top:13px}.block{gap:9px;padding:13px 0}aside{padding:17px}#chart{margin-top:5px}.stats{padding-top:9px}.heat{margin-top:10px}canvas{width:min(67%,150px)}#slice{max-height:147px}#board[data-view="3"] #slice{max-height:245px}}
+@media(max-width:570px){.bar{display:none}}
+#lesson{background:#102d32;border:1px solid #296056;padding:12px 16px;border-radius:12px;margin-bottom:15px}#lesson button{padding:5px 9px;background:#12353a}#task,#answer{margin-top:8px}#answer{color:#c4e5de}
+@media(max-width:570px){header button,.cta{padding:8px;font-size:12px}.brand{font-size:16px}header .row{gap:5px}}
+#studio{background:#0c1925;border:1px solid #364e61;width:min(960px,95vw);max-height:92dvh;color:inherit;padding:24px;border-radius:18px}#studio::backdrop{background:#030a14c9}#workbench{display:grid;grid-template-columns:minmax(280px, .85fr) minmax(0,1.25fr);gap:25px;margin-top:18px}#workbench.single{display:block;max-width:670px;margin:auto}#editBox,#pieces,#equations,#eqInputs,#checkBox,.tile{display:grid;gap:15px;align-content:start;min-width:0}#studio textarea{font:14px/1.6 Menlo,monospace;color:var(--a);background:#06111d;border-radius:10px;border:1px solid #405266;padding:10px;width:100%;resize:vertical}.tile{background:#112232;padding:15px;border-radius:12px;border:1px solid var(--l)}#studio .stats{margin-top:14px}#studio b{font-size:14px}#studio button:disabled{opacity:.35;cursor:default}#studio .panel{margin-top:8px;padding:12px}#studio .panel h2{margin-bottom:8px}#studio small.gold{color:var(--a)}@media(min-width:901px) and (max-width:1320px){header .brand small{display:none}nav button{padding:8px 7px}header{padding-inline:12px}}@media(max-width:780px){#workbench{display:block}#checkBox{margin-top:22px}#studio{padding:16px}}
+</style>
+<header><div class="brand row"><svg style="width:33px" viewBox="0 0 36 36" fill="none" stroke="#8cebd1" stroke-width="2"><path d="M4 27Q12 0 17 18T32 8M4 27L32 8"/><circle cx="4" cy="27" r="3" fill="#8cebd1"/><circle cx="32" cy="8" r="3" fill="#8cebd1"/></svg>GP Visualizer<small>Trajectory 01</small></div>
+<nav id="tabs"><button>Prior</button><button>Two times</button><button>Condition</button><button>Matrix</button></nav><div class="row"><button id="builder" title="Open Kernel Builder">Kernel Builder</button><button id="diagnostics">Diagnostics</button></div>
+<div class="row"><button id="try">Explore</button><button id="reset" title="Reset · R">↺ Reset</button><button class="cta" id="new" title="New draw · N">New draw ↗</button></div></header>
+<main><article id="board">
+<div id="lesson" hidden><div class="row"><small id="step" class="mint"></small><span class="sp"></span><button id="reveal">Explain</button><button id="next">Next →</button><button id="exit">Restore</button></div><h2 id="task"></h2><p id="answer" hidden></p></div>
+<small class="mint" id="eyebrow"></small><h1 id="question"></h1><p id="why"></p>
+<div class="panel"><div class="row"><h2 id="chartTitle"></h2><span class="sp"></span><div id="legend" class="row legend"></div></div>
+<svg id="chart" role="img" aria-label="Gaussian process experiment"></svg><div id="stats" class="stats"></div></div>
+<div class="pair"><div class="panel"><div class="row"><h2 id="matrixTitle">Covariance</h2><span class="sp"></span><small id="size"></small></div><div class="heat"><canvas id="matrix" width="485" height="485" tabindex="0" aria-label="Covariance grid. Use arrow keys to move row and column"></canvas><div id="scale"><div id="ramp"></div><div id="ticks"></div></div></div></div>
+<div class="panel"><div class="row"><h2 id="sliceTitle"></h2><span class="sp"></span><output id="cell"></output></div><svg id="slice" role="img" aria-label="Selected matrix row"></svg><p id="insight"></p></div></div>
+<div id="influence" class="panel" hidden></div>
+<details id="math"><summary>Under the hood</summary><div id="notes"></div></details>
+</article>
+<aside>
+<div class="block" id="experiment"></div>
+<div class="block" id="kernelPanel"><div class="row"><h2>Kernel</h2><span class="sp"></span><small>k(t, s)</small></div><button id="buildKernel" class="cta" aria-haspopup="dialog">＋ Build a custom kernel</button><div class="stack" id="kernels"></div><div id="custom"></div><div class="formula" id="formula"></div><div id="params" style="display:grid;gap:14px"></div></div>
+<div class="block" id="settings"></div>
+<div class="block"><div class="row"><label>Seed <input id="seed" type="number" min="0" max="4294967295"></label><span class="sp"></span><button id="export">Save CSV ↓</button></div>
+<p class="quiet"><kbd>1–4</kbd> presets &nbsp; <kbd>N</kbd> redraw &nbsp; <kbd>R</kbd> reset<br>97 times · unit spacing · Δ = t − s</p></div>
+</aside></main>
+<dialog id="studio">
+<div class="row"><small class="mint">GP Visualizer / 01</small><span class="sp"></span><button id="dismiss">Close ×</button></div>
+<h1 id="studioTitle">Build a covariance</h1>
+<div id="workbench">
+<div id="editBox">
+<div class="group" id="modes"><button>Blocks</button><button>Equation</button><button>Features</button></div>
+<div id="pieces"></div>
+<div id="equations" hidden>
+<label for="formulaBox">k(d) · signed lag d = t − s</label>
+<textarea id="formulaBox" rows="3" maxlength="240" spellcheck="false">exp(-0.5*(d/l)^2)*cos(2*pi*d/p)</textarea>
+<div class="row"><button id="exampleEq">Damped cosine</button><button id="badEq">Try an invalid kernel</button></div>
+<p>Use d, pi, l, p, a, w, + − * / ^ and exp, cos, sin, abs, sqrt or log. Sliders appear for the parameters you use.</p>
+<div id="eqInputs"></div></div>
+</div>
+<div id="checkBox"><small id="validity" aria-live="polite"></small><p id="reason"></p>
+<div id="diagPlots"><div class="panel"><h2 id="previewHeading">Covariance at t = 0</h2><svg id="lagPlot" viewBox="0 0 460 143"></svg></div>
+<div class="panel"><div class="row"><h2>Eigenvalues</h2><span class="sp"></span><small>Largest → smallest</small></div><svg id="spectrum" viewBox="0 0 460 143"></svg></div>
+<div id="metrics" class="stats"></div></div>
+<p id="caution"></p>
+<div class="row"><button id="useKernel" class="cta">Apply to lab →</button><button id="backEdit">Open builder</button></div>
+</div></div></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),n=97,arr=(f,l=n)=>Array.from({length:l},(_,i)=>f(i)),clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),fmt=(v,p=2)=>Math.abs(v)<.5*10**(-p)?(0).toFixed(p):v.toFixed(p);
+const mint='#8cebd1',gold='#ffbd77',violet='#bcadff',blue='#77c5ff';
+const initial=()=>({tab:0,k:0,ell:14,period:24,width:1,amp:1,offset:0,slope:0,seed:31,paths:1,band:true,a:24,b:36,rho:.7,free:false,at:1,noise:.15,predict:false,obs:[[14,1.1],[43,-1.3],[72,.85]],factor:false,term:10,first:1,second:2,mix:.5,prod:false});
+let s=initial(),data,drag=null,heat;
+const names=['Independent','Smooth','Periodic','Evolving cycles','Matérn ½','Matérn 3/2','Linear','Compose'];
+const formulas=['1[t = s]','exp(−Δ² / 2ℓ²)','exp(−2 sin²(πΔ/p) / w²)','Smooth × Periodic','exp(−|Δ| / ℓ)','(1 + r) exp(−r), r = √3|Δ| / ℓ','(t − 48)(s − 48) / 48²'];
+function base(k,i,j){
+ const d=Math.abs(i-j),u=d/s.ell,r=Math.sqrt(3)*u;
+ switch(k){
+ case 0:return +(i===j);
+ case 1:return Math.exp(-u*u/2);
+ case 2:return Math.exp(-2*(Math.sin(Math.PI*d/s.period)/s.width)**2);
+ case 3:return base(1,i,j)*base(2,i,j);
+ case 4:return Math.exp(-u);
+ case 5:return (1+r)*Math.exp(-r);
+ case 6:return (i-48)*(j-48)/2304;
+ case 8:return s.lags[d];
+ case 7:{let x=base(s.first,i,j),y=base(s.second,i,j);return s.prod?x*y:s.mix*x+(1-s.mix)*y}
+ }}
+function normals(seed,len){
+ function u(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return (seed+.5)/4294967296}
+ return arr(()=>Math.sqrt(-2*Math.log(u()))*Math.cos(2*Math.PI*u()),len)}
+function chol(A){
+ let L=arr(()=>new Float64Array(A.length),A.length);
+ for(let i=0;i<A.length;i++)for(let j=0;j<=i;j++){
+ let v=A[i][j]+(i===j?1e-10:0);
+ for(let h=0;h<j;h++)v-=L[i][h]*L[j][h];
+ L[i][j]=i===j?Math.sqrt(Math.max(0,v)):v/L[j][j]}
+ return L}
+function forward(L,b){let out=[];for(let i=0;i<L.length;i++){let v=b[i];for(let j=0;j<i;j++)v-=L[i][j]*out[j];out.push(v/L[i][i])}return out}
+const dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0);
+function compute(){
+ let prior=arr(i=>arr(j=>s.amp**2*base(s.k,i,j))),m=arr(i=>s.offset+s.slope*(i-48)/48),K=prior,mu=m,logp=null,weights=null;
+ if(s.tab===2&&s.obs.length){
+ let A=s.obs.map(([i])=>s.obs.map(([j])=>prior[i][j]+(i===j?s.noise**2:0))),C=chol(A);
+ let w=forward(C,s.obs.map(([i,y])=>y-m[i])),v=arr(i=>forward(C,s.obs.map(([j])=>prior[i][j])));
+ // A^-1 k(X,t) gives the derivative of the predicted mean with respect to each y.
+ weights=i=>{
+   let out=v[i].slice();
+   for(let j=out.length-1;j>=0;j--){
+     for(let k=j+1;k<out.length;k++)out[j]-=C[k][j]*out[k];
+     out[j]/=C[j][j]
+   }
+   return out
+ };
+ mu=arr(i=>m[i]+dot(v[i],w));K=arr(i=>arr(j=>prior[i][j]-dot(v[i],v[j])));
+ logp=-.5*(dot(w,w)+C.length*Math.log(2*Math.PI))-C.reduce((v,r,i)=>v+Math.log(r[i]),0)}
+ let L=chol(K),zs=arr(j=>normals(s.seed+104729*j,n),s.paths);
+ let paths=zs.map(z=>arr(i=>mu[i]+dot(L[i],z)));
+ return {K,prior,m,mu,L,zs,paths,logp,weights,sd:arr(i=>Math.sqrt(Math.max(0,K[i][i])+(s.tab===2&&s.predict?s.noise**2:0)))}}
+function correlation(){let {K}=data,x=K[s.a][s.a]*K[s.b][s.b];return s.tab===1&&s.free?s.rho:x>1e-20?clamp(K[s.a][s.b]/Math.sqrt(x),-1,1):null}
+const radio=(id,choices,index)=>'<div class="group">'+choices.map((v,i)=>'<button data-group="'+id+'" data-option="'+i+'" aria-pressed="'+(i===index)+'">'+v+'</button>').join('')+'</div>';
+function slider(id,label,min,max,step=1){return '<div><label for="'+id+'">'+label+'<output id="v'+id+'">'+s[id]+'</output></label><input id="'+id+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+s[id]+'"></div>'}
+function box(id,label){return '<label>'+label+'<input type="checkbox" id="'+id+'" '+(s[id]?'checked':'')+'></label>'}
+function picker(id){return '<select id="'+id+'" aria-label="'+id+' kernel">'+names.slice(0,7).map((v,i)=>'<option value="'+i+'" '+(s[id]===i?'selected':'')+'>'+v+'</option>').join('')+'</select>'}
+function controls(){
+ $('export').disabled=false;
+ let t=s.tab;
+ $('board').dataset.view=t;$('seed').value=s.seed;
+ [...$('tabs').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===t));
+ $('eyebrow').textContent='Gaussian processes   /   0'+(t+1)+'   ·   '+['Prior sampling','Joint distributions','GP regression','Linear algebra'][t];
+ $('question').textContent=['How do you draw a random function?','What does one time tell us about another?','What changes when you observe a point?','How does a matrix become a curve?'][t];
+ $('experiment').innerHTML=[
+ '<h2>Sample paths</h2>'+slider('paths','Draws on screen',1,12)+box('band','95% pointwise interval'),
+ '<h2>Joint Gaussian</h2>'+radio('free',['From kernel','Set ρ'],+s.free)+(s.free?slider('rho','Correlation ρ',-1,1,.01):slider('a','Time A',0,96)+slider('b','Time B',0,96))+slider('at','Given Z₁',-2.5,2.5,.1),
+ '<div class="row"><h2>Observations</h2><span class="sp"></span><button id="clear">Clear</button><button id="example">Example</button></div>'+slider('noise','Observation noise σₙ',0,1.5,.01)+radio('predict',['Latent f','New y'],+s.predict)+slider('a','Prediction time',0,96)+slider('paths','Latent draws',1,8)+'<div id="rows"></div>',
+ '<h2>Matrix explorer</h2>'+radio('factor',['Covariance K','Factor L'],+s.factor)+slider('a','Row i',0,96)+slider('b','Column j',0,96)+slider('term','Innovations included',1,97)+'<p>The gold path includes the first selected terms of Lz. The faint path uses all 97.</p>'
+ ][t];
+ $('kernelPanel').hidden=t===1&&s.free;
+ $('kernels').innerHTML=(s.lags?[...names,'Custom']:names).map((label,k)=>{
+ let pts=arr(i=>[i,14-11*base(k,72,48+2*i)/(k===8?s.lags[0]||1:1)],29);
+ return '<button data-k="'+k+'" aria-pressed="'+(s.k===k)+'"><svg viewBox="0 0 29 23"><path d="M'+pts.join(' L')+'" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>'+label+'</button>'}).join('');
+ $('custom').hidden=s.k!==7;
+ $('custom').innerHTML=s.k!==7?'':radio('prod',['Weighted sum','Product'],+s.prod)+'<div class="row" style="margin:12px 0">'+picker('first')+picker('second')+'</div>'+(s.prod?'':slider('mix','Weight on first',0,1,.05));
+ let ks=s.k===7?[s.first,s.second]:[s.k];
+ $('params').innerHTML=(ks.some(i=>[1,3,4,5].includes(i))?slider('ell','Length scale ℓ',1,48):'')+(ks.some(i=>[2,3].includes(i))?slider('period','Period p',4,48)+slider('width','Cycle smoothness w',.2,3,.05):'');
+ $('settings').hidden=t===1;
+ $('settings').innerHTML='<h2>Prior parameters</h2>'+slider('amp','Kernel scale σ',.1,3,.1)+slider('offset','Mean at midpoint',-3,3,.1)+slider('slope','Trend per 48 steps',-3,3,.1);
+ $('notes').innerHTML='<p>For every finite list of times, the vector of function values is jointly Gaussian. Its mean is m(t) = offset + trend × (t − 48)/48. Its covariance is K = σ²k. A valid kernel makes every weighted sum have nonnegative variance.</p><p>'+[
+ 'The same seed reuses the standard normal vector z. Paths are m + Lz. The shaded band is a marginal interval at each time. It does not promise that an entire path stays inside. Lines between sampled times are guides.',
+ 'Z₁ and Z₂ are independent standard normals. The plotted pair is X = Z₁ and Y = ρZ₁ + √(1 − ρ²)Z₂. For centered, standardized GP values this gives their joint law. A zero-variance time cannot be standardized.',
+ 'For observation times X, A = KXX + σₙ²I. The posterior mean is m + K·X A⁻¹(y − mX). Its covariance is K − K·X A⁻¹ KX·. Triangular solves evaluate both. New y adds independent noise variance only to the displayed interval. Log p(y) is the natural log marginal likelihood for this model and data.',
+ 'Cholesky gives K + 10⁻¹⁰I = LLᵀ. Each row of L weights independent normals. The covariance of two outputs is the dot product of their rows. Innovation order depends on the ordering of times.'
+ ][t]+'</p><p>Numerical jitter of 10⁻¹⁰ stabilizes each factorization. Exact repetition and perfect interpolation hold in theory. A weighted sum uses independent processes scaled by square roots of the weights. A product kernel multiplies covariance entries, not sample paths.</p>';
+ rows();refresh(true)}
+function rows(){if(!$('rows'))return;$('rows').innerHTML=s.obs.map(([x,y],i)=>'<div class="row"><span class="num">t = '+x+'</span><input aria-label="Value at '+x+'" type="number" min="-20" max="20" step="any" data-y="'+i+'" value="'+y+'"><button data-del="'+i+'" aria-label="Remove time '+x+'">×</button></div>').join('')||'<p>Click the plot to observe a value.</p>'}
+
+
+function path(points,c,w=2,extra=''){return '<path d="M'+points.join(' L')+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linejoin="round" stroke-linecap="round" '+extra+'/>'}
+const line=(x,y,u,v,c='#284052',w=1,extra='')=>path([[x,y],[u,v]],c,w,extra);
+const point=(x,y,r,c,extra='')=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" '+extra+'/>';
+const txt=(x,y,v,pos='middle')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+pos+'">'+v+'</text>';
+const tag=(c,t)=>'<span><i style="color:'+c+'"></i>'+t+'</span>';
+function stats(items){$('stats').innerHTML=items.map(([k,v,c])=>'<div><small>'+k+'</small><b style="color:'+(c||'#edf5fa')+'">'+v+'</b></div>').join('')}
+let axes;
+function graph(svg,W,H,lim,scatter=false){
+ let x=i=>48+(W-70)*(scatter?(i+lim)/(2*lim):i/96),y=v=>14+(H-45)*(.5-v/(2*lim)),g='';
+ svg.setAttribute('viewBox','0 0 '+W+' '+H);
+ for(let i=0;i<=4;i++){
+ let t=scatter?lim*(i/2-1):24*i,v=lim*(1-i/2);
+ g+=line(x(t),14,x(t),H-31,t===0?'#446078':'#24394b')+txt(x(t),H-10,t);
+ g+=line(48,y(v),W-22,y(v),i===2?'#446078':'#24394b')+txt(40,y(v)+4,Number(fmt(v)),'end')}
+ return {x,y,g,W,H,lim}}
+function times(trace){
+ let {paths,sd,mu,m,K,L,zs,logp}=data,t=s.tab,isPost=t===2,partial=arr(i=>m[i]+L[i].slice(0,s.term).reduce((v,c,j)=>v+c*zs[0][j],0));
+ let lim=drag?.lim||Math.ceil(Math.max(3,...paths.flat().map(Math.abs),...mu.map((v,i)=>Math.abs(v)+1.96*sd[i]),...(isPost?s.obs.map(p=>Math.abs(p[1])+.3):[]),...(t===3?partial.map(Math.abs):[])));
+ let W=clamp($('chart').clientWidth||800,390,1300),H=t===3?215:clamp(Math.min(W*.35,(window.innerHeight||900)*.32),215,340);
+ axes=graph($('chart'),W,H,lim);
+ let {x,y,g}=axes,curve=a=>a.map((v,i)=>[x(i),y(v)]),band=isPost||t===0&&s.band;
+ if(band){let poly=curve(mu.map((v,i)=>v+1.96*sd[i])).concat(curve(mu.map((v,i)=>v-1.96*sd[i])).reverse());g+='<polygon points="'+poly.join(' ')+'" fill="'+mint+'" opacity=".105"/>'}
+ if(isPost)g+=path(curve(m),'#879db1',1.4,'stroke-dasharray="5 6"');
+ g+=path(curve(mu),mint,2,isPost?'':'stroke-dasharray="5 6"');
+ if(t===3)g+=path(curve(paths[0]),'#839bb1',1.6);
+ else paths.slice(1).forEach((a,j)=>g+=path(curve(a),[violet,blue,mint][j%3],1.4,'opacity=".52"'));
+ let focus=t===3?partial:paths[0];
+ g+=path(curve(focus),gold,2.5,trace?'class="trace" pathLength="1" stroke-dasharray="1"':'');
+ if(s.k===0)g+=focus.map((v,i)=>point(x(i),y(v),2.6,gold)).join('');
+ if(isPost)g+=line(x(s.a),14,x(s.a),H-31,mint,1.4,'stroke-dasharray="3 4"')+point(x(s.a),y(mu[s.a]),4,mint)+s.obs.map(([i,v],j)=>point(x(i),y(v),6.5,violet,'stroke="#0a1220" stroke-width="2" data-dot="'+j+'" style="cursor:grab"')).join('');
+ else for(let i of [s.a,s.b])g+=line(x(i),14,x(i),H-31,i===s.a?mint:violet,1,'stroke-dasharray="3 5"')+point(x(i),y(focus[i]),5,i===s.a?mint:violet,'stroke="#102131" stroke-width="2"');
+ $('chart').innerHTML=g;
+ $('chartTitle').textContent=['Function draws','','Posterior', 'Building one draw'][t];
+ $('legend').innerHTML=tag(gold,t===3?'Partial draw':'Sample')+tag(mint,isPost?'Posterior mean':'Prior mean')+(isPost?tag(violet,'Data'):'')+(band?tag('#538d89',isPost&&s.predict?'95% new y':'95% latent'):'');
+ stats(isPost?[['Data points',s.obs.length,violet],['Probe time',s.a],['Mean',fmt(mu[s.a]),mint],[s.predict?'New y SD':'Latent SD',fmt(sd[s.a])],['log p(y)',logp===null?'—':fmt(logp)]]:
+ t===3?[['Row i',s.a],['Column j',s.b],['Lᵢⱼ',fmt(L[s.a][s.b],4),mint],['zⱼ',fmt(zs[0][s.b])],['Lᵢⱼ zⱼ',fmt(L[s.a][s.b]*zs[0][s.b],4),gold]]:
+ [['f('+s.a+')',fmt(focus[s.a]),mint],['f('+s.b+')',fmt(focus[s.b]),violet],['Lag',Math.abs(s.a-s.b)],['Covariance',fmt(K[s.a][s.b],3)],['Correlation',correlation()===null?'—':fmt(correlation(),3),gold]])}
+function pairs(){
+ let rho=correlation(),svg=$('chart'),W=clamp(svg.clientWidth||800,390,1300),H=clamp(W*.48,285,440);
+ $('chartTitle').textContent=s.free?'Standard normal pair':'Standardized f('+s.a+') × f('+s.b+')';
+ $('legend').innerHTML=tag(mint,'700 pairs')+tag(gold,'Conditional mean')+tag(violet,'95% conditional');
+ $('export').disabled=rho===null;if(rho===null){svg.setAttribute('viewBox','0 0 500 160');svg.innerHTML=txt(250,80,'Zero variance at this time. Move the probe.');stats([]);return}
+ let {x,y,g}=graph(svg,W,H,4,true),q=Math.sqrt(1-rho*rho),z=normals(s.seed,1400),u=z.slice(0,700),v=u.map((a,i)=>rho*a+q*z[i+700]);
+ const center=a=>{let m=a.reduce((x,y)=>x+y)/a.length;return a.map(x=>x-m)};
+ let a=center(u),b=center(v),r=dot(a,b)/Math.sqrt(dot(a,a)*dot(b,b));
+ g+=u.map((f,i)=>Math.abs(f)<=4&&Math.abs(v[i])<=4?point(x(f),y(v[i]),2.6,mint,'opacity=".45"'):'').join('');
+ let m=rho*s.at;
+ g+=line(x(-4),y(-4*rho),x(4),y(4*rho),gold,2)+line(x(s.at),y(-4),x(s.at),y(4),violet,1,'stroke-dasharray="4 5"')+line(x(s.at),y(m-1.96*q),x(s.at),y(m+1.96*q),violet,5)+point(x(s.at),y(m),6,gold);
+ svg.innerHTML=g;stats([['True ρ',fmt(rho,3),mint],['Sample r',fmt(r,3)],['Given X',fmt(s.at)],['E[Y | X]',fmt(m),gold],['Conditional SD',fmt(q),violet]])}
+function matrix(){
+ let manual=s.tab===1&&s.free,factor=s.tab===3&&s.factor,M=manual?[[1,s.rho],[s.rho,1]]:factor?data.L:data.K;
+ let a=manual?0:s.a,b=manual?1:s.b,d=M.length,peak=Math.max(1e-14,...M.map(row=>Math.max(...row.map(Math.abs)))),canvas=$('matrix'),ctx=canvas.getContext('2d'),unit=canvas.width/d;
+ if(!manual&&!factor&&s.tab!==2)peak=s.amp**2;
+ if(peak<1e-6)peak=s.amp**2;
+ $('matrixTitle').textContent=manual?'Correlation':factor?'Cholesky L':s.tab===2?'Posterior K':'Covariance K';
+ $('size').textContent=d+' × '+d;
+ $('ticks').innerHTML=fmt(peak)+'<br><br><br>0<br><br><br>−'+fmt(peak);
+ if(heat!==M||manual){
+ for(let i=0;i<d;i++)for(let j=0;j<d;j++){
+ let v=M[i][j]/peak,c=v<0?[173,141,255]:[140,235,209];
+ ctx.fillStyle='rgb('+[16,35,54].map((x,k)=>Math.round(x+(c[k]-x)*Math.abs(v))).join(',')+')';
+ ctx.fillRect(Math.floor(j*unit),Math.floor(i*unit),Math.ceil(unit),Math.ceil(unit))}
+ heat=M;matrix.image=ctx.getImageData(0,0,canvas.width,canvas.height)
+ }else ctx.putImageData(matrix.image,0,0);
+ ctx.strokeStyle=gold;ctx.lineWidth=3;ctx.strokeRect(b*unit,0,unit,canvas.height);ctx.strokeRect(0,a*unit,canvas.width,unit);
+ $('cell').textContent=(manual?'ρ':(factor?'L':'K')+'['+a+', '+b+']')+' = '+fmt(M[a][b],3);
+ $('sliceTitle').textContent=manual?'Conditional distribution':factor?'Innovation weights':'Row '+a+' · all times';
+ let svg=$('slice'),W=clamp(svg.clientWidth||450,300,720);
+ if(manual){
+ let q=Math.sqrt(1-s.rho**2),m=s.rho*s.at;svg.setAttribute('viewBox','0 0 '+W+' 150');
+ let x=i=>22+(i+5)*(W-44)/10;
+ svg.innerHTML=line(22,115,W-22,115)+[-4,-2,0,2,4].map(i=>txt(x(i),135,i)).join('')+(q?path(arr(i=>{let v=i/30-5;return [x(v),115-95*Math.exp(-.5*((v-m)/q)**2)]},301),violet):line(x(m),115,x(m),20,violet,3));
+ $('insight').textContent='Y given X = '+s.at+' · '+(q?'density scaled to its peak.':'all probability sits at one value.');return}
+ let {x,y,g}=graph(svg,W,s.tab===3?225:155,peak);
+ svg.innerHTML=g+path(Array.from(M[a],(v,i)=>[x(i),y(v)]),mint,2.3)+line(x(b),14,x(b),y(M[a][b]),gold,1.4)+point(x(b),y(M[a][b]),4,gold);
+ $('insight').textContent=factor?'Row '+a+' uses independent inputs 0 through '+a+'. Entries to the right are zero.':s.tab===2?'Latent uncertainty at t = '+a+' is '+fmt(Math.sqrt(Math.max(0,M[a][a])),3)+' SD. Select a matrix cell to move the probe.':'Point at the matrix to compare two times. The diagonal gives variance. Off-diagonal entries show how values vary together.'}
+function influence(){
+ let panel=$('influence');panel.hidden=s.tab!==2;
+ if(panel.hidden)return;
+ let {weights,mu,m,prior,K}=data,i=s.a,w=weights?weights(i):[],peak=Math.max(.001,...w.map(Math.abs)),gain=prior[i][i]-K[i][i];
+ panel.innerHTML='<div class="row"><h2>What moves the mean at t = '+i+'?</h2><span class="sp"></span><output>Variance removed · '+fmt(gain,3)+'</output></div><p style="margin:9px 0">Raise one observation by 1, keeping everything else fixed. Its weight is the change in the predicted mean. A negative weight pulls in the opposite direction.</p>'+
+ '<div class="formula">μ('+i+') = '+fmt(m[i],3)+' + ('+fmt(mu[i]-m[i],3)+') = '+fmt(mu[i],3)+'</div>'+
+ (w.length?'<div style="max-height:215px;overflow:auto"><table><thead><tr><th>Time</th><th>y − m</th><th>Weight</th><th>Effect</th></tr></thead><tbody>'+w.map((v,j)=>{
+ let [x,y]=s.obs[j],d=y-m[x],c=v<0?violet:mint;
+ return '<tr><td>'+x+'</td><td>'+fmt(d,3)+'</td><td style="color:'+c+'"><span class="bar"><i style="background:'+c+';width:'+Math.abs(v)*50/peak+'%;left:'+(v<0?50+v*50/peak:50)+'%"></i></span>'+fmt(v,4)+'</td><td>'+fmt(d*v,4)+'</td></tr>'
+ }).join('')+'</tbody></table></div>':'<p>No observations. The posterior equals the prior.</p>')
+}
+function paint(trace=false){
+ influence();
+ $('formula').textContent='k = '+(s.k===7?(s.prod?names[s.first]+' × '+names[s.second]:fmt(s.mix)+' '+names[s.first]+' + '+fmt(1-s.mix)+' '+names[s.second]):s.k===8?'Custom · k(0) = '+fmt(s.lags[0],3):formulas[s.k]);
+ $('why').textContent=s.tab===1?'Move the conditioning line. At ρ = ±1 the cloud collapses onto a line and the conditional variance vanishes.':s.tab===2?'Click to add a point, drag to move it, or double-click to delete. Shift-click to probe a prediction without adding data.':s.tab===3?'Select a cell or use the arrow keys on the matrix. Switch to L to see how independent normals combine.':[
+ 'Every dot has an independent Gaussian value. The lines only connect the sampled times.',
+ 'Increase ℓ to widen the band of influence. Hold the seed fixed to compare paths.',
+ 'Compare times exactly '+s.period+' steps apart. The random component repeats every period.',
+ 'A periodic kernel times a smooth envelope. Increasing ℓ keeps distant cycles more alike.',
+ 'The exponential kernel gives rough paths even when neighboring values are strongly correlated.',
+ 'One mean-square derivative. Compare the texture with Smooth at the same length scale.',
+ 'One random slope about t = 48. Opposite sides of the midpoint move in opposite directions.',
+ 'Combine independent variation with a weighted sum, or multiply covariance entries to modulate a pattern.',
+ 'This custom covariance uses a fixed function of lag. Inspect its spectrum in Diagnostics.'
+ ][s.k];
+ if(s.tab===1)pairs();else times(trace);matrix()}
+function refresh(trace=false){data=compute();paint(trace)}
+
+
+function changeKernel(i){s.k=i;s.free=false;controls()}
+function redraw(){s.seed=(s.seed+1)>>>0;$('seed').value=s.seed;refresh(true)}
+$('new').onclick=redraw;
+$('reset').onclick=()=>{saved=null;$('lesson').hidden=true;s=initial();controls()};
+[...$('tabs').children].forEach((b,i)=>b.onclick=()=>{s.tab=i;controls()});
+document.querySelector('aside').onclick=e=>{
+ let b=e.target.closest('button');if(!b)return;
+ let d=b.dataset;
+ if('k' in d)return changeKernel(+d.k);
+ if(d.group){s[d.group]=!!+d.option;return controls()}
+ if('del' in d)s.obs.splice(+d.del,1);
+ else if(b.id==='clear')s.obs=[];
+ else if(b.id==='example')s.obs=initial().obs;
+ else return;
+ rows();refresh()}
+document.querySelector('aside').oninput=e=>{
+ let el=e.target,key=el.id;
+ if(el.type==='range'){s[key]=+el.value;$('v'+key).textContent=s[key];if(['a','b','at','term'].includes(key))paint();else refresh()}
+ if(el.type==='checkbox'){s[key]=el.checked;paint()}}
+document.querySelector('aside').onchange=e=>{
+ let el=e.target;
+ if(['first','second'].includes(el.id)){s[el.id]=+el.value;controls()}
+ if(el.id==='seed'){if(el.value&&el.validity.valid)s.seed=+el.value;el.value=s.seed;refresh()}
+ if('y' in el.dataset){if(el.value&&el.validity.valid)s.obs[+el.dataset.y][1]=+el.value;else el.value=s.obs[+el.dataset.y][1];refresh()}}
+function probe(a,b){
+ s.a=clamp(a,0,96);s.b=clamp(b,0,96);
+ for(let k of ['a','b'])if($(k)){$(k).value=s[k];$('v'+k).textContent=s[k]}
+ paint()}
+function cell(e){
+ if(s.tab===1&&s.free)return;
+ let r=$('matrix').getBoundingClientRect();
+ probe(Math.floor(n*(e.clientY-r.top)/r.height),Math.floor(n*(e.clientX-r.left)/r.width))}
+$('matrix').onpointermove=cell;$('matrix').onpointerdown=cell;
+$('matrix').onkeydown=e=>{
+ if(!e.key.startsWith('Arrow')||s.tab===1&&s.free)return;
+ e.preventDefault();probe(s.a+(e.key==='ArrowDown')-(e.key==='ArrowUp'),s.b+(e.key==='ArrowRight')-(e.key==='ArrowLeft'))};
+function position(e){
+ let r=$('chart').getBoundingClientRect(),{W,H,lim}=axes;
+ let x=clamp(Math.round(((e.clientX-r.left)*W/r.width-48)*96/(W-70)),0,96),y=clamp(+((.5-((e.clientY-r.top)*H/r.height-14)/(H-45))*2*lim).toFixed(3),-20,20);
+ return [x,y]}
+function move(e){
+ if(!drag)return;
+ let [x,y]=position(e);
+ if(!s.obs.some(([t],j)=>t===x&&j!==drag.index))s.obs[drag.index]=[x,y];
+ s.a=s.obs[drag.index][0];$('a').value=s.a;$('va').textContent=s.a;refresh()}
+$('chart').onpointerdown=e=>{
+ if(s.tab===1){
+ let r=$('chart').getBoundingClientRect(),w=$('chart').viewBox.baseVal.width;
+ s.at=clamp(Math.round((((e.clientX-r.left)*w/r.width-48)/(w-70)*8-4)*10)/10,-2.5,2.5);
+ $('at').value=s.at;$('vat').textContent=s.at;paint();return}
+ let [x,y]=position(e);
+ if(s.tab!==2)return e.shiftKey?probe(s.a,x):probe(x,s.b);
+ if(e.shiftKey)return probe(x,s.b);
+ let index=e.target.dataset.dot===undefined?s.obs.findIndex(p=>p[0]===x):+e.target.dataset.dot;
+ if(index<0){index=s.obs.length;s.obs.push([x,y])}
+ drag={index,lim:axes.lim};$('chart').setPointerCapture(e.pointerId);
+ s.a=s.obs[index][0];$('a').value=s.a;$('va').textContent=s.a;if(e.target.dataset.dot===undefined)move(e);else paint()}
+$('chart').onpointermove=move;
+$('chart').onpointerup=$('chart').onpointercancel=()=>{if(drag){drag=null;s.obs.sort((a,b)=>a[0]-b[0]);rows();refresh()}};
+$('chart').ondblclick=e=>{if(s.tab===2){let [x]=position(e);s.obs=s.obs.filter(p=>p[0]!==x);rows();refresh()}};
+document.onkeydown=e=>{
+ if($('studio').open||e.metaKey||e.altKey||e.ctrlKey||['number','select-one'].includes(e.target.type))return;
+ if(/^[1-4]$/.test(e.key))changeKernel(+e.key-1);
+ if(e.key.toLowerCase()==='n')redraw();
+ if(e.key.toLowerCase()==='r')$('reset').click()};
+$('export').onclick=()=>{
+ let rows;
+ if(s.tab===1){
+ let r=correlation();if(r===null)return;
+ let z=normals(s.seed,1400);rows=['X,Y',...arr(i=>[z[i],r*z[i]+Math.sqrt(1-r*r)*z[i+700]].join(','),700)]}
+ else if(s.tab===3){let M=s.factor?data.L:data.K;rows=['index,'+arr(i=>i).join(','),...M.map((row,i)=>i+','+row.join(','))]}
+ else rows=['time,observation,mean,interval_sd,'+data.paths.map((_,i)=>'latent_'+(i+1)).join(','),...arr(i=>[i,s.tab===2?s.obs.find(p=>p[0]===i)?.[1]:'',data.mu[i],data.sd[i],...data.paths.map(a=>a[i])].join(','))];
+ let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));a.download='trajectory-'+['prior','pair','posterior','matrix'][s.tab]+'-'+s.seed+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+const lessons=[
+ [{k:0,paths:4},'Press 2. Why did the paths smooth out if every time still has variance one?', 'The diagonal stays at one. Nearby off-diagonal entries grow, so Var[f(t) − f(s)] = 2 − 2k(t,s) shrinks. Press 1 to compare.'],
+ [{tab:1,free:true,rho:0,at:1},'Slide ρ from 0 to −1. What happens to the spread at X = 1?', 'The conditional mean follows ρ and the standard deviation is √(1 − ρ²). At −1, Y is exactly −X even though both marginals are standard normal.'],
+ [{tab:2,k:2,noise:0,obs:[[24,1]],a:48},'One point, five pinches. Press 4. Which pinches survive?', 'With period 24, times 0, 24, 48, 72 and 96 share the same random value. The evolving kernel weakens that link with distance. Only time 24 remains pinned.'],
+ [{tab:2,k:1,obs:[[24,1],[48,1]],a:60},'Change the value at t = 24 from 1 to 2. Does the prediction at 60 rise?', 'It falls. Scroll down to the weights. Holding the later observation fixed gives the earlier one a negative weight here. Moving the value alone leaves the uncertainty unchanged.'],
+ [{tab:3,k:1,factor:true,a:48,b:20,term:1},'Increase the number of innovations. Why does f(48) stop changing after 49?', 'The factor is lower triangular. Row 48 uses z₀ through z₄₈. Changing the number of included terms beyond 49 can only affect later times.'],
+ [{k:7,first:1,second:2,mix:.5,a:0,b:72},'Change Weighted sum to Product. What happens at lag 72?', 'The sum retains a periodic contribution at long lags. The product multiplies that contribution by a smooth envelope close to zero. Watch the stripes fade away from the diagonal.']
+];
+let saved=null,lesson=0;
+function loadLesson(){
+ const [preset,q,a]=lessons[lesson];s=Object.assign(initial(),JSON.parse(JSON.stringify(preset)));
+ $('step').textContent='Experiment '+(lesson+1)+' / '+lessons.length;$('lesson').hidden=false;
+ $('task').textContent=q;$('answer').textContent=a;$('answer').hidden=true;$('reveal').textContent='Explain';
+ $('next').textContent=lesson===lessons.length-1?'First ↺':'Next →';controls();window.scrollTo(0,0)}
+$('try').onclick=()=>{if(!saved)saved=s;lesson=0;loadLesson()};
+$('next').onclick=()=>{lesson=(lesson+1)%lessons.length;loadLesson()};
+$('exit').onclick=()=>{s=saved;saved=null;$('lesson').hidden=true;controls()};
+$('reveal').onclick=()=>{$('answer').hidden=!$('answer').hidden;$('reveal').textContent=$('answer').hidden?'Explain':'Hide'};
+// Static, lag-only kernel construction. The editor never executes JavaScript input.
+function parseLag(text,params){
+ const tokens=text.toLowerCase().replaceAll('−','-').match(/(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?|[a-z]+|\S/g)||[];
+ let i=0;const ops={sin:Math.sin,cos:Math.cos,abs:Math.abs,sqrt:Math.sqrt,exp:Math.exp,log:Math.log};
+ function parse(p=0){
+ let a=tokens[i++],f;
+ if(a==='-'||a==='+'){let child=parse(3);f=d=>a==='-'?-child(d):child(d)}
+ else if(a==='('){f=parse();if(tokens[i++]!==')')throw Error('Missing closing parenthesis.')}
+ else if(Object.hasOwn(ops,a)){if(tokens[i++]!=='(')throw Error('Use parentheses for functions.');let v=parse();if(tokens[i++]!==')')throw Error('Missing closing parenthesis.');f=d=>ops[a](v(d))}
+ else if(a==='d')f=d=>d;
+ else if(a==='pi')f=()=>Math.PI;
+ else if(Object.hasOwn(params,a))f=()=>params[a];
+ else if(Number.isFinite(+a))f=()=>+a;
+ else throw Error('Expected a number, lag d, parameter or function.');
+ while(i<tokens.length){let op=tokens[i],k=['','+-','*/','^'].findIndex(v=>v.includes(op));if(k<1||k<p)break;i++;
+ let g=f,h=parse(k+(op==='^'?0:1));f=d=>{let x=g(d),y=h(d);return op==='+'?x+y:op==='-'?x-y:op==='*'?x*y:op==='/'?x/y:x**y}}
+ return f}
+ let result=parse();if(i!==tokens.length)throw Error('Check the expression. Use * for multiplication.');return result
+}
+// Cyclic Jacobi rotations on a scaled symmetric matrix.
+function eigen(A){
+ const B=A.map(row=>Float64Array.from(row)),len=B.length;
+ for(let sweep=0;sweep<60;sweep++){
+ let changed=false;
+ for(let i=0;i<len;i++)for(let j=i+1;j<len;j++){
+ let b=B[i][j];if(Math.abs(b)<1e-13)continue;
+ changed=true;let tau=(B[j][j]-B[i][i])/(2*b),t=(tau<0?-1:1)/(Math.abs(tau)+Math.sqrt(1+tau*tau)),c=1/Math.sqrt(1+t*t),u=c*t;
+ B[i][i]-=t*b;B[j][j]+=t*b;B[i][j]=B[j][i]=0;
+ for(let k=0;k<len;k++)if(k!==i&&k!==j){
+ let x=B[k][i],y=B[k][j];B[i][k]=B[k][i]=c*x-u*y;B[j][k]=B[k][j]=u*x+c*y}
+ }
+ if(!changed)return B.map((r,i)=>r[i]).sort((a,b)=>b-a)}
+ throw Error('Spectrum did not converge. Adjust the kernel.')
+}
+function diagnose(A){
+ const peak=Math.max(...A.map(r=>Math.max(...r.map(Math.abs))))||1;
+ let err=0;
+ A.forEach((r,i)=>r.forEach((x,j)=>err=Math.max(err,Math.abs(x-A[j][i]))));
+ if(err>peak*1e-12)throw Error('Asymmetric matrix. Try an even function with k(d) = k(−d).');
+ const values=eigen(A.map(row=>row.map(x=>x/peak))).map(x=>x*peak);
+ let min=values.at(-1),tol=peak*1e-11,rank=values.filter(x=>Math.abs(x)>tol).length;
+ let ok=min>=-tol,stable=ok&&chol(A).every((row,i)=>row[i]>0&&row.every(Number.isFinite));
+ return {values,min,rank,ok,stable,err,cond:rank===values.length?values[0]/min:Infinity}
+}
+const blockNames=['Smooth','Periodic','Cosine','Matérn ½','Rational quadratic','Independent'];
+const newBlock=(kind=0,p=24)=>({kind,l:14,p,w:1,a:1,weight:1});
+let blocks=[newBlock(),newBlock(2)],features=[newBlock(2),newBlock(2,12)],params={l:14,p:24,w:1,a:1},mode=0,product=true,inspection=false,candidate=null,refreshTimer;
+function component(b,d){
+ let scaled=d/b.l;
+ return b.weight*[Math.exp(-.5*scaled**2),Math.exp(-2*(Math.sin(Math.PI*d/b.p)/b.w)**2),Math.cos(2*Math.PI*d/b.p),Math.exp(-Math.abs(scaled)),(1+scaled**2/(2*b.a))**(-b.a),+(d===0)][b.kind]
+}
+function draft(){
+ let f=mode===1?parseLag($('formulaBox').value,params):d=>(mode===2?features:blocks).map(b=>component(b,d)).reduce((x,y)=>mode===0&&product?x*y:x+y);
+ let lag=arr(i=>f(i-96),193);
+ if(!lag.every(x=>Number.isFinite(x)&&Math.abs(x)<=1000))throw Error('Keep all lag values finite and within ±1000.');
+ return lag
+}
+function mini(id,ys,c,bars=false){
+ let lo=Math.min(0,...ys),hi=Math.max(0,...ys),span=hi-lo||1,x=i=>54+i*392/96,y=v=>12+(hi-v)*102/span;
+ $(id).innerHTML=line(54,y(0),446,y(0),'#637b90')+txt(48,16,Number(hi.toPrecision(3)),'end')+txt(48,116,Number(lo.toPrecision(3)),'end')+[0,24,48,72,96].map(i=>txt(x(i),136,i+(bars?1:0))).join('')+(bars?ys.map((v,i)=>line(x(i),y(0),x(i),y(v),v<0?gold:c,3)).join(''):path(ys.map((v,i)=>[x(i),y(v)]),c))
+}
+function audit(){
+ clearTimeout(refreshTimer);candidate=null;$('useKernel').disabled=true;$('diagPlots').hidden=true;
+ try{
+ let lag=inspection?null:draft(),A=inspection?data.prior:arr(i=>arr(j=>lag[i-j+96]));
+ let result=diagnose(A),{values,min,ok,rank,stable,cond,err}=result;
+ $('diagPlots').hidden=false;mini('lagPlot',A[0],mint);mini('spectrum',values,violet,true);
+ $('validity').textContent=!ok?'Indefinite':stable?'Passed · 97 times':'Numerically unstable';
+ $('validity').className=stable?'mint':'gold';
+ $('reason').textContent=!ok?'A negative eigenvalue means a weighted sum would have negative variance.':!stable?'The stabilized factorization failed. Reduce the scale.':'Symmetric within tolerance. Cholesky succeeded with 10⁻¹⁰ diagonal jitter.';
+ $('metrics').innerHTML=[['Min eigenvalue',min.toExponential(2)],['Rank',rank+' / 97'],['Condition',!ok?'—':Number.isFinite(cond)?cond.toExponential(1):'∞'],['Symmetry error',err.toExponential(1)]].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('');
+ if(!inspection&&stable){candidate=arr(i=>(lag[96+i]+lag[96-i])/2);$('useKernel').disabled=false}
+ }catch(e){$('validity').textContent='Cannot apply';$('validity').className='gold';$('reason').textContent=e.message}}
+function queueAudit(){clearTimeout(refreshTimer);candidate=null;$('useKernel').disabled=true;$('validity').textContent='Checking…';refreshTimer=setTimeout(audit,100)}
+const ranges={l:['Length ℓ',1,96,1],p:['Period p',2,96,1],w:['Smoothness w',.1,3,.05],a:['Shape a',.05,10,.05],weight:['Weight',0,2,.05]};
+function knob(obj,key,i){
+ let [label,min,max,step]=ranges[key];
+ return '<label>'+label+'<output>'+obj[key]+'</output><input type="range" min="'+min+'" max="'+max+'" step="'+step+'" data-i="'+i+'" data-key="'+key+'" value="'+obj[key]+'"></label>'
+}
+function eqInputs(){
+ let used=$('formulaBox').value.toLowerCase().match(/[a-z]+/g)||[];
+ $('eqInputs').innerHTML=Object.keys(params).filter(k=>used.includes(k)).map(k=>knob(params,k,-1)).join('')
+}
+function renderBuilder(){
+ let list=mode===2?features:blocks;
+ [...$('modes').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===mode));
+ $('pieces').hidden=mode===1;$('equations').hidden=mode!==1;
+ if(mode===1)eqInputs();
+ else $('pieces').innerHTML=(mode===0?'<div class="group"><button data-op="0" aria-pressed="'+!product+'">Sum +</button><button data-op="1" aria-pressed="'+product+'">Product ×</button></div>':'<p>Each sine–cosine pair contributes weight × cos(2πd/p). The two features share a weight, so covariance depends only on lag.</p>')+
+ list.map((b,i)=>'<div class="tile"><div class="row">'+(mode===0?'<select data-kind="'+i+'">'+blockNames.map((v,k)=>'<option value="'+k+'" '+(b.kind===k?'selected':'')+'>'+v+'</option>').join('')+'</select>':'<h2>Pair '+(i+1)+'</h2>')+'<span class="sp"></span>'+(list.length>1?'<button data-drop="'+i+'">Remove</button>':'')+'</div>'+[...['l','pw','p','l','la',''][b.kind].split(''),'weight'].map(k=>knob(b,k,i)).join('')+'</div>').join('')+(list.length<6?'<button id="plus">+ Add '+(mode===2?'pair':'block')+'</button>':'');
+ audit()
+}
+function openStudio(inspect){
+ inspection=inspect;$('editBox').hidden=inspect;$('workbench').classList.toggle('single',inspect);
+ $('backEdit').hidden=!inspect;$('useKernel').hidden=inspect;
+ $('studioTitle').textContent=inspect?'Prior diagnostics':'Build a covariance';
+ $('caution').textContent=inspect?'The prior includes σ². Rank uses a tolerance of 10⁻¹¹ times the largest absolute entry. Diagnostics run before jitter.':'Preview shows k before the lab’s σ² multiplier. A grid check alone cannot prove validity for every set of times. Blocks and paired features preserve validity by construction.';
+ if(!$('studio').open)$('studio').showModal();
+ if(inspect)audit();else renderBuilder()
+}
+$('buildKernel').onclick=$('builder').onclick=()=>openStudio(false);$('diagnostics').onclick=()=>openStudio(true);
+$('dismiss').onclick=()=>$('studio').close();$('backEdit').onclick=()=>openStudio(false);
+$('useKernel').onclick=()=>{if(!candidate)return;s.lags=candidate.slice();$('studio').close();changeKernel(8)};
+[...$('modes').children].forEach((b,i)=>b.onclick=()=>{mode=i;renderBuilder()});
+$('editBox').onclick=e=>{
+ let b=e.target.closest('button');if(!b)return;
+ let list=mode===2?features:blocks;
+ if(b.id==='plus')list.push(newBlock(mode===2?2:0));
+ else if('drop' in b.dataset)list.splice(+b.dataset.drop,1);
+ else if('op' in b.dataset)product=!!+b.dataset.op;
+ else if(b.id==='badEq')$('formulaBox').value='1 + (d/l)^2';
+ else if(b.id==='exampleEq')$('formulaBox').value='exp(-0.5*(d/l)^2)*cos(2*pi*d/p)';
+ else return;renderBuilder()
+};
+$('editBox').oninput=e=>{
+ let el=e.target,{i,key,kind}=el.dataset;
+ if(el.id==='formulaBox')eqInputs();
+ else if(kind!==undefined){blocks[kind].kind=+el.value;renderBuilder();return}
+ else if(key){let b=i==='-1'?params:(mode===2?features:blocks)[i];b[key]=+el.value;el.previousElementSibling.textContent=b[key]}
+ else return;queueAudit()
+};
+
+window.onresize=()=>paint();controls()
+</script></html>
