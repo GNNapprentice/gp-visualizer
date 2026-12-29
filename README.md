@@ -1,5 +1,7 @@
 # GP Visualizer
 
+**[Launch GP Visualizer](https://gp-visualizer.vercel.app)**
+
 Explore Gaussian processes by changing a kernel, drawing functions, and conditioning on observations. The plots link each pair of times to its entry in the covariance matrix.
 
 ![Gaussian process illustration with a smooth draw and its covariance matrix](preview.svg)
